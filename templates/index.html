@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Currency Visualizer</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #00d2ff;
+            --secondary: #9d50bb;
+            --glass: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --text: #ffffff;
+            --card-border: var(--primary);
+            --dropdown-bg: #1a1a1a; /* Darker bg for dropdown items */
+        }
+
+        [data-theme="light"] {
+            --primary: #3a7bd5;
+            --secondary: #00d2ff;
+            --glass: rgba(255, 255, 255, 0.85);
+            --glass-border: rgba(0, 0, 0, 0.1);
+            --text: #1a1a1a;
+            --card-border: rgba(0, 0, 0, 0.1);
+            --dropdown-bg: #ffffff;
+        }
+
+        body {
+            background-color: #050505;
+            font-family: 'Outfit', sans-serif;
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+            transition: background 0.5s ease;
+        }
+
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            z-index: -1;
+            opacity: 0.6;
+            animation: float 20s infinite alternate;
+        }
+        .orb-1 { width: 400px; height: 400px; background: var(--primary); top: -10%; left: -10%; }
+        .orb-2 { width: 350px; height: 350px; background: var(--secondary); bottom: -10%; right: -5%; animation-delay: -5s; }
+
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(100px, 50px) scale(1.1); }
+        }
+
+        .glass-card {
+            background: var(--glass);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 2px solid var(--card-border);
+            border-radius: 40px;
+            padding: 50px;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 0 20px rgba(0, 210, 255, 0.15), 0 25px 50px rgba(0,0,0,0.5);
+            position: relative;
+            z-index: 10;
+            transition: all 0.4s ease;
+        }
+
+        .theme-switch {
+            position: absolute; top: 30px; right: 30px;
+            cursor: pointer; font-size: 1.4rem;
+            background: var(--glass);
+            padding: 12px; border-radius: 50%;
+            border: 1px solid var(--glass-border);
+            transition: 0.3s;
+            z-index: 100;
+        }
+
+        .form-control, .form-select {
+            background: rgba(255, 255, 255, 0.05) !important;
+            border: 1px solid var(--glass-border) !important;
+            color: var(--text) !important;
+            border-radius: 15px;
+            padding: 15px;
+            /* --- FIX: Forces system dropdown UI to match theme --- */
+            color-scheme: dark; 
+        }
+
+        [data-theme="light"] .form-control, [data-theme="light"] .form-select {
+            color-scheme: light;
+        }
+
+        /* --- FIX: Force option background colors --- */
+        .form-select option {
+            background-color: var(--dropdown-bg);
+            color: var(--text);
+        }
+
+        .btn-convert {
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border: none; color: white; font-weight: 600;
+            padding: 18px; border-radius: 15px; margin-top: 25px;
+            letter-spacing: 1px; transition: 0.3s;
+        }
+        .btn-convert:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0, 210, 255, 0.3);
+        }
+
+        .btn-swap {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            color: var(--primary);
+            width: 50px; height: 50px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            margin: 15px auto; cursor: pointer; transition: 0.5s;
+        }
+
+        .result-box {
+            margin-top: 35px;
+            padding: 25px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.03);
+            border-left: 4px solid var(--primary);
+        }
+
+        .flag-img { width: 35px; height: 25px; border-radius: 5px; margin-bottom: 10px; }
+        
+        .update-time {
+            font-size: 0.75rem;
+            margin-top: 20px;
+            opacity: 0.6;
+            letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+
+    <div class="theme-switch" id="theme-toggle" onclick="toggleTheme()">🌙</div>
+
+    <div class="glass-card">
+        <h2 class="text-center mb-5 fw-bold" style="letter-spacing: -1px;">Currency <span style="color: var(--primary);">Hub</span></h2>
+        
+        <form method="POST">
+            <div class="mb-4">
+                <label class="small text-uppercase opacity-50 fw-bold mb-2 d-block">Amount to exchange</label>
+                <input type="number" step="any" name="amount" class="form-control text-center fs-3 fw-bold" placeholder="0.00" required>
+            </div>
+
+            <div class="row align-items-center">
+                <div class="col-5 text-center">
+                    <img id="flag-from" src="https://flagsapi.com/US/flat/64.png" class="flag-img">
+                    <select name="base" class="form-select" onchange="updateFlag('from', this)">
+                        {% for code, info in currencies.items() %}
+                            <option value="{{ code }}" data-country="{{ info.country }}">{{ code }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="col-2 text-center">
+                    <div class="btn-swap" onclick="swapCurrencies()">⇄</div>
+                </div>
+
+                <div class="col-5 text-center">
+                    <img id="flag-to" src="https://flagsapi.com/IN/flat/64.png" class="flag-img">
+                    <select name="target" class="form-select" onchange="updateFlag('to', this)">
+                        {% for code, info in currencies.items() %}
+                            <option value="{{ code }}" data-country="{{ info.country }}" {% if code == 'INR' %}selected{% endif %}>{{ code }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-convert w-100">EXCHANGE NOW</button>
+        </form>
+
+        {% if result %}
+        <div class="result-box text-center">
+            <span class="small opacity-50 text-uppercase">Converted Amount</span>
+            <div class="d-flex align-items-center justify-content-center gap-2">
+                <h3 id="resultText" class="fw-bold mt-1 mb-0" style="color: var(--primary);">{{ result }}</h3>
+                <button type="button" class="btn btn-sm btn-outline-info border-0 p-1" onclick="copyToClipboard()" title="Copy to clipboard">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-clipboard" viewBox="0 0 16 16">
+                        <path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/>
+                        <path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3z"/>
+                    </svg>
+                </button>
+            </div>
+            <span id="copyMessage" class="small text-success d-block mt-1" style="display: none !important;">Copied!</span>
+        </div>
+        {% endif %}
+
+        {% if last_updated %}
+        <div class="update-time text-center">
+            🕒 Last Updated: {{ last_updated }}
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        function updateFlag(side, select) {
+            const countryCode = select.options[select.selectedIndex].getAttribute('data-country');
+            document.getElementById(`flag-${side}`).src = `https://flagsapi.com/${countryCode}/flat/64.png`;
+        }
+
+        function swapCurrencies() {
+            const from = document.getElementsByName('base')[0];
+            const to = document.getElementsByName('target')[0];
+            const temp = from.value;
+            from.value = to.value;
+            to.value = temp;
+            updateFlag('from', from);
+            updateFlag('to', to);
+        }
+
+        function toggleTheme() {
+            const body = document.documentElement;
+            const isLight = body.getAttribute('data-theme') === 'light';
+            body.setAttribute('data-theme', isLight ? 'dark' : 'light');
+            document.getElementById('theme-toggle').innerHTML = isLight ? '🌙' : '☀️';
+            localStorage.setItem('p_theme', isLight ? 'dark' : 'light');
+        }
+
+        function copyToClipboard() {
+            const textToCopy = document.getElementById('resultText').innerText;
+            const copyMsg = document.getElementById('copyMessage');
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                copyMsg.style.setProperty('display', 'block', 'important');
+                setTimeout(() => {
+                    copyMsg.style.setProperty('display', 'none', 'important');
+                }, 2000);
+            });
+        }
+
+        const saved = localStorage.getItem('p_theme');
+        if (saved === 'light') toggleTheme();
+    </script>
+</body>
+</html>
